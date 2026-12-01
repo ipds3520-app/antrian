@@ -1,6 +1,14 @@
+import type { Metadata } from "next"
 import { redirect } from "next/navigation"
-import { AppHeader } from "@/components/app-header"
+import { AdminShell } from "@/components/admin/admin-shell"
 import { getCurrentUser } from "@/lib/session"
+
+export const metadata: Metadata = {
+    title: {
+        default: "Sistem Pelayanan Pengguna Data Statistik",
+        template: "%s · Sistem Pelayanan Pengguna Data Statistik",
+    },
+}
 
 export default async function AdminLayout({
     children,
@@ -10,24 +18,17 @@ export default async function AdminLayout({
     const user = await getCurrentUser()
 
     if (!user) redirect("/auth/admin")
-    if (user.role !== "admin") redirect("/user")
+    if (user.role !== "admin") redirect("/")
 
     return (
-        <div className="flex min-h-screen flex-col">
-            <AppHeader
-                title="Antrian Admin"
-                subtitle="Kelola seluruh appointment"
-                userName={user.name}
-                homeHref="/admin/dashboard"
-                logoutTo="/auth/admin"
-                links={[
-                    { href: "/admin/dashboard", label: "Appointment" },
-                    { href: "/admin/reports", label: "Laporan" },
-                ]}
-            />
-            <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-                {children}
-            </main>
-        </div>
+        <AdminShell
+            title="Sistem Pelayanan Pengguna Data Statistik"
+            subtitle="Kelola data pelayanan pengguna"
+            userName={user.name}
+            homeHref="/admin/dashboard"
+            logoutTo="/auth/admin"
+        >
+            {children}
+        </AdminShell>
     )
 }

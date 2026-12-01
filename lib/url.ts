@@ -7,7 +7,7 @@ export function getBaseUrl(request: Request): string {
 
 export function sanitizeRedirect(
     value: string | null,
-    fallback = "/user",
+    fallback = "/admin/dashboard",
 ): string {
     if (!value) return fallback
     if (!value.startsWith("/") || value.startsWith("//")) return fallback

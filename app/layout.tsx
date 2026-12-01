@@ -15,8 +15,11 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-    title: "Antrian",
-    description: "Sistem Antrian Online",
+    title: {
+        default: "Antrean Layanan BPS",
+        template: "%s · Antrean Layanan BPS",
+    },
+    description: "Sistem antrean pelayanan Badan Pusat Statistik.",
 }
 
 export default async function RootLayout({

@@ -16,10 +16,7 @@ export async function GET() {
             .order("time", { ascending: true })
 
         if (error) {
-            console.error(
-                "[api/root] gagal mengambil appointment hari ini",
-                error,
-            )
+            console.error("[api/root] gagal mengambil antrean hari ini", error)
             return Response.json({ appointments: [] }, { status: 500 })
         }
 

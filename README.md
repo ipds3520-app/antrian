@@ -10,10 +10,10 @@
 <!-- PROJECT LOGO -->
 <br />
 <div align="center">
-  <h3 align="center">Sistem Antrian BPS</h3>
+  <h3 align="center">Sistem Antrean BPS</h3>
 
   <p align="center">
-    Aplikasi antrian online untuk Badan Pusat Statistik.
+    Aplikasi antrean pelayanan online untuk Badan Pusat Statistik.
     <br />
     <a href="docs/API.md"><strong>Explore the docs »</strong></a>
     <br />
@@ -50,18 +50,30 @@
 <!-- ABOUT THE PROJECT -->
 ## About The Project
 
-Sistem Antrian BPS adalah aplikasi antrian online dengan dua peran terpisah:
+Sistem Antrean BPS adalah aplikasi antrean pelayanan publik dengan satu peran
+internal:
 
-- **Pengguna** dapat mendaftar dengan email + password, masuk, mengambil antrian, melihat riwayat pribadi, dan mengubah profil (nama & nomor WhatsApp).
-- **Admin** dapat masuk untuk melihat seluruh appointment, mengubah status, mengirim ulang kuitansi WhatsApp, menghapus appointment, serta melihat laporan per periode dan mengekspornya ke Excel/CSV.
+- **Publik** dapat melihat antrean hari ini di halaman utama tanpa login.
+- **Admin** masuk untuk mengelola data pelayanan: melihat seluruh riwayat,
+  mengubah status, menghapus data, serta melihat laporan per periode dan
+  mengekspornya ke Excel/CSV.
 
-Halaman utama menampilkan antrian hari ini secara publik tanpa perlu login. Pengguna dan admin yang sudah masuk akan melihat tombol menuju dashboard masing-masing.
+Halaman utama menampilkan antrean hari ini secara publik tanpa perlu login,
+lengkap dengan pengalih tema terang/gelap dan tombol menuju login admin.
+Tidak ada pendaftaran atau login pengguna umum; aplikasi ini dikelola
+sepenuhnya oleh admin.
 
 Berikut alasan aplikasi ini dibuat:
 
-- Mempermudah masyarakat mengambil nomor antrian layanan BPS tanpa datang lebih awal.
-- Memberi petugas satu tempat untuk memantau dan menyelesaikan antrian.
+- Mempermudah masyarakat melihat nomor antrean layanan BPS tanpa datang lebih
+  awal.
+- Memberi petugas satu tempat untuk memantau dan menyelesaikan pelayanan.
 - Menyediakan laporan berkala yang siap diekspor untuk kebutuhan administrasi.
+
+> **Istilah:** antarmuka memakai **Pelayanan** untuk data yang dikelola admin
+> dan **Antrean** untuk daftar/nomor antrean publik. Nama teknis lama seperti
+> tabel `appointments` dan path `/api/admin/appointments` tetap dipakai agar
+> kompatibel.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -72,6 +84,7 @@ Berikut alasan aplikasi ini dibuat:
 * [![TypeScript][TypeScript]][TypeScript-url]
 * [![Supabase][Supabase]][Supabase-url]
 * [![Tailwind CSS][Tailwind.css]][Tailwind-url]
+* [react-data-table-component](https://reactdatatable.com) untuk tabel admin
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -93,7 +106,6 @@ Pastikan perangkat sudah memiliki:
   npm install npm@latest -g
   ```
 * Project [Supabase](https://supabase.com) beserta URL dan publishable key-nya.
-* (Opsional) Token [Fonnte](https://fonnte.com) atau URL webhook WhatsApp untuk pengiriman kuitansi.
 
 ### Installation
 
@@ -118,11 +130,8 @@ Pastikan perangkat sudah memiliki:
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Ya | Publishable/anon key Supabase untuk akses database. |
    | `NEXT_PUBLIC_APP_URL` | Ya | Base URL aplikasi, misalnya `http://localhost:3000`. |
    | `NEXT_PUBLIC_APP_TIMEZONE` | Tidak | Default `Asia/Jakarta`. |
-   | `SESSION_TTL_MINUTES` | Tidak | Masa berlaku sesi, default `60` menit. |
-   | `WHATSAPP_PROVIDER` | Tidak | `fonnte`, `generic`, atau `log` (default). |
-   | `FONNTE_TOKEN` | Jika `fonnte` | Token API Fonnte. |
-   | `WHATSAPP_API_URL` | Jika `generic` | Endpoint webhook WhatsApp. |
-   | `WHATSAPP_API_KEY` | Tidak | Bearer token untuk webhook generik. |
+   | `AUTH_SECRET` | Production | Secret untuk menandatangani token sesi admin. |
+   | `SESSION_TTL_MINUTES` | Tidak | Masa berlaku sesi admin, default `60` menit. |
 
 5. Siapkan tabel di Supabase schema `public`
 
@@ -131,9 +140,13 @@ Pastikan perangkat sudah memiliki:
    | `users` | `id`, `created_at`, `email`, `name`, `role`, `password`, `phone` |
    | `appointments` | `id`, `created_at`, `name`, `email`, `booked_date`, `time`, `service`, `phone`, `queue_number`, `status`, `completed_at` |
 
-   `users.id` dan `appointments.id` menggunakan bigint/int8 yang dibuat otomatis oleh database. Jika nama kolom di project Supabase berbeda (misalnya `queue_no`), sesuaikan tipe di `lib/types.ts`.
+   `users.id` dan `appointments.id` menggunakan bigint/int8 yang dibuat otomatis
+   oleh database. Tabel `users` hanya dipakai untuk akun admin. Jika nama kolom
+   di project Supabase berbeda (misalnya `queue_no`), sesuaikan tipe di
+   `lib/types.ts`.
 
-6. Siapkan akun admin. Admin harus ada di tabel `users` dengan `role = 'admin'` dan password berupa hash bcrypt:
+6. Siapkan akun admin. Admin harus ada di tabel `users` dengan `role = 'admin'`
+   dan password berupa hash bcrypt:
    ```sh
    npm run hash-password -- "password-rahasia"
    ```
@@ -143,7 +156,8 @@ Pastikan perangkat sudah memiliki:
        password = '$2b$12$...hasil-hash...'
    where email = 'admin@example.com';
    ```
-   Akun admin masuk melalui `/auth/admin`. Password plaintext lama masih bisa dipakai sebagai fallback, tetapi bcrypt sangat disarankan.
+   Akun admin masuk melalui `/auth/admin`. Password plaintext lama masih bisa
+   dipakai sebagai fallback, tetapi bcrypt sangat disarankan.
 
 7. Jalankan development server
    ```sh
@@ -160,51 +174,38 @@ Pastikan perangkat sudah memiliki:
 
 | Path | Akses | Fungsi |
 | --- | --- | --- |
-| `/` | Publik | Menampilkan antrian hari ini dan tombol masuk/dashboard sesuai peran. |
-| `/auth/signup` | Publik | Pendaftaran pengguna (nama, email, WhatsApp, password). |
-| `/auth/login` | Publik | Login pengguna dengan email + password. |
-| `/user` | Pengguna | Antrian hari ini, ambil antrian, riwayat pribadi, dan edit profil. |
-| `/auth/admin` | Publik | Login admin. |
-| `/admin/dashboard` | Admin | Melihat seluruh appointment, mengubah status, kirim ulang kuitansi, dan menghapus. |
+| `/` | Publik | Menampilkan antrean hari ini, statistik singkat, pengalih tema, dan tombol Masuk Admin. |
+| `/auth/admin` | Publik | Login admin dengan email + password. |
+| `/admin/today` | Admin | Melihat daftar antrean pelayanan hari ini (hanya lihat). |
+| `/admin/dashboard` | Admin | Tabel pelayanan dengan multi-pilih, aksi massal (ubah status/hapus), filter kolom, filter pencarian/layanan/tanggal, dan paginasi. |
 | `/admin/reports` | Admin | Laporan per hari/bulan/tahun/kustom dengan ekspor Excel dan CSV. |
 
 ### Alur autentikasi
 
-**Pengguna**
+Aplikasi ini **hanya untuk admin**. Pengunjung publik tidak perlu akun.
 
-1. Daftar di `/auth/signup` → `POST /api/auth/signup` dengan `{ name, email, phone, password }`. Tidak ada email konfirmasi.
-2. Masuk secara eksplisit di `/auth/login` → `POST /api/auth/login` dengan `{ email, password }`.
-3. Aplikasi membuat sesi sendiri berupa cookie `HttpOnly` dan mengarahkan ke `/user`.
-4. Token sesi juga dapat dipakai lewat header `Authorization: Bearer <token>` untuk klien Android.
-5. Sesi berakhir sesuai `SESSION_TTL_MINUTES`; pengguna harus login ulang.
-6. Profil dapat diubah lewat `PATCH /api/user/profile` (nama & WhatsApp). Email tidak dapat diubah.
-7. Logout kapan saja lewat `DELETE /api/auth/session`.
+1. Admin membuka `/auth/admin`.
+2. Form login memanggil `POST /api/admin/auth/login` dengan
+   `{ "email": "...", "password": "..." }`.
+3. Sesi disimpan pada cookie `HttpOnly` bernama `antrian_session`.
+4. Admin diarahkan ke `/admin/dashboard`. Setiap halaman dan API admin
+   memverifikasi `role = 'admin'`.
+5. Sesi berakhir sesuai `SESSION_TTL_MINUTES`; admin harus login ulang.
+6. Logout kapan saja lewat `DELETE /api/auth/session`.
 
-**Admin**
+### Pengelolaan pelayanan
 
-1. `POST /api/admin/auth/login` dengan `{ "email": "...", "password": "..." }`.
-2. Sesi disimpan di cookie yang sama dengan role `admin`.
-3. Admin diarahkan ke `/admin/dashboard`.
-
-### Aturan appointment
-
-- Pengguna hanya bisa memesan satu appointment **aktif** per tanggal.
-- Appointment dianggap aktif sampai tanggal dan waktunya lewat.
-- Setelah appointment hari itu lewat, pengguna boleh memesan lagi untuk tanggal yang sama.
-- Tanggal/waktu yang sudah lewat tidak bisa dipesan lewat API pengguna.
-- Nomor antrian dihitung otomatis per tanggal + layanan dari nomor terakhir.
-- Layanan yang tersedia: `rekomendasi_statistik`, `konsultasi_statistik`, `perpustakaan`.
-- Status appointment dikendalikan admin: `proses` atau `selesai`.
-
-### Kuitansi WhatsApp
-
-Setelah booking berhasil, kuitansi dikirim otomatis ke kolom `phone`. Provider yang didukung:
-
-- **Fonnte** — set `WHATSAPP_PROVIDER=fonnte` dan `FONNTE_TOKEN`.
-- **Generic webhook** — set `WHATSAPP_PROVIDER=generic` dan `WHATSAPP_API_URL`. Request berupa JSON `{ "target": "628...", "message": "..." }`.
-- **log** — default, pesan hanya dicetak ke log server.
-
-Admin dapat mengirim ulang kuitansi lewat `POST /api/admin/appointments/:id/receipt`.
+- Admin melihat seluruh riwayat pelayanan dari semua tanggal.
+- Filter admin: pencarian (`q`), layanan, dan rentang tanggal dari/sampai.
+- Tabel admin mendukung filter per kolom, pengurutan, pemilihan banyak baris,
+  dan jumlah baris per halaman.
+- Aksi massal untuk baris terpilih: ubah status satu arah sesuai status baris
+  (proses → selesai atau selesai → proses) dan hapus, dengan konfirmasi.
+- Aksi per baris: ubah status dan hapus.
+- Status pelayanan: `proses` (biru) atau `selesai` (hijau).
+- Nomor antrean dihitung per tanggal + layanan.
+- Layanan yang tersedia: `rekomendasi_statistik`, `konsultasi_statistik`,
+  `perpustakaan`.
 
 ### API
 
@@ -214,44 +215,44 @@ Ringkasan endpoint:
 
 | Method | Path | Akses |
 | --- | --- | --- |
-| `POST` | `/api/auth/signup` | publik |
-| `POST` | `/api/auth/login` | publik |
-| `GET` / `DELETE` | `/api/auth/session` | pengguna |
-| `POST` | `/api/admin/auth/login` | publik |
+| `GET` | `/api` | publik |
 | `GET` | `/api/services` | publik |
-| `GET` / `POST` | `/api/user/appointments` | pengguna |
-| `GET` / `PATCH` | `/api/user/profile` | pengguna |
+| `POST` | `/api/admin/auth/login` | publik |
+| `GET` / `DELETE` | `/api/auth/session` | admin |
 | `GET` | `/api/admin/appointments` | admin |
 | `GET` / `PATCH` / `DELETE` | `/api/admin/appointments/:id` | admin |
-| `POST` | `/api/admin/appointments/:id/receipt` | admin |
 | `GET` | `/api/admin/reports` | admin |
 
 ### Catatan database
 
 - Project memakai tabel Supabase `users` dan `appointments` di schema `public`.
-- Operasi database menggunakan `@supabase/supabase-js` dengan key publishable/anon (Row Level Security berlaku sesuai konfigurasi Supabase).
+- Operasi database menggunakan `@supabase/supabase-js` dengan key
+  publishable/anon (Row Level Security berlaku sesuai konfigurasi Supabase).
 - Tipe data row dipusatkan di `lib/types.ts`.
 
 ### Struktur utama
 
 ```text
 app/
-  auth/login        # login pengguna (email + password)
-  auth/signup       # daftar pengguna
-  auth/admin        # login admin
-  user              # dashboard pengguna
-  admin/dashboard   # dashboard admin
-  admin/reports     # laporan & ekspor appointment
-  api/...           # API pengguna & admin
+  page.tsx            # antrean publik hari ini
+  auth/admin          # login admin
+  admin/today         # daftar antrean pelayanan hari ini (lihat saja)
+  admin/dashboard     # tabel pelayanan (react-data-table-component)
+  admin/reports       # laporan & ekspor pelayanan
+  api/...             # API publik & admin
+components/
+  queue-dashboard.tsx # tampilan antrean publik
+  admin-login-form.tsx
+  app-header.tsx
+  ui/                 # primitif shadcn/ui
 lib/
-  supabase.ts       # Supabase client (database)
-  types.ts          # tipe DTO & schema baris database
-  auth.ts           # token sesi
-  session.ts        # user dari cookie / bearer token
-  appointments.ts   # validasi, booking, CRUD, queue number
-  reports.ts        # rentang periode & ringkasan laporan
-  export.ts         # ekspor CSV & Excel
-  whatsapp.ts       # pengiriman kuitansi
+  supabase.ts         # Supabase client (database)
+  types.ts            # tipe DTO & schema baris database
+  auth.ts             # token sesi
+  session.ts          # sesi admin dari cookie / bearer token
+  appointments.ts     # validasi, CRUD pelayanan, queue number
+  reports.ts          # rentang periode & ringkasan laporan
+  export.ts           # ekspor CSV & Excel
 ```
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -259,22 +260,23 @@ lib/
 <!-- ROADMAP -->
 ## Roadmap
 
-- [x] Autentikasi email + password untuk pengguna dan admin
-- [x] Halaman publik antrian hari ini
-- [x] Dashboard pengguna, riwayat pribadi, dan edit profil
-- [x] Dashboard admin dengan pengaturan status dan kuitansi WhatsApp
+- [x] Halaman publik antrean hari ini dengan tema terang/gelap
+- [x] Autentikasi khusus admin
+- [x] Dashboard admin dengan tabel modern, filter kolom, dan aksi massal
 - [x] Laporan per hari/bulan/tahun/kustom dengan ekspor Excel & CSV
-- [ ] Notifikasi WhatsApp otomatis saat status appointment berubah
 - [ ] Pengujian otomatis (unit & end-to-end)
 
-Lihat [open issues](https://github.com/ipds3520-app/antrian/issues) untuk daftar fitur yang diusulkan dan masalah yang diketahui.
+Lihat [open issues](https://github.com/ipds3520-app/antrian/issues) untuk daftar
+fitur yang diusulkan dan masalah yang diketahui.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 <!-- CONTRIBUTING -->
 ## Contributing
 
-Jika Anda memiliki saran yang dapat membuat project ini lebih baik, silakan fork repo dan buat pull request. Anda juga dapat membuka issue dengan tag "enhancement". Jangan lupa beri bintang pada project ini! Terima kasih!
+Jika Anda memiliki saran yang dapat membuat project ini lebih baik, silakan
+fork repo dan buat pull request. Anda juga dapat membuka issue dengan tag
+"enhancement". Jangan lupa beri bintang pada project ini! Terima kasih!
 
 1. Fork the Project
 2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)

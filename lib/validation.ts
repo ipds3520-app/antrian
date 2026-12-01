@@ -10,8 +10,7 @@ export function isValidEmail(value: string): boolean {
 }
 
 /**
- * Normalizes an Indonesian phone number to the 62xxxxxxxxxx format used by
- * WhatsApp gateways such as Fonnte.
+ * Normalizes an Indonesian phone number to the 62xxxxxxxxxx format.
  */
 export function normalizePhone(value: unknown): string {
     if (typeof value !== "string") return ""

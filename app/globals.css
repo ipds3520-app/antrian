@@ -28,6 +28,15 @@
     --color-chart-3: var(--chart-3);
     --color-chart-4: var(--chart-4);
     --color-chart-5: var(--chart-5);
+    --color-status-progress: var(--status-progress);
+    --color-status-progress-bg: var(--status-progress-bg);
+    --color-status-progress-border: var(--status-progress-border);
+    --color-status-completed: var(--status-completed);
+    --color-status-completed-bg: var(--status-completed-bg);
+    --color-status-completed-border: var(--status-completed-border);
+    --color-status-pending: var(--status-pending);
+    --color-status-pending-bg: var(--status-pending-bg);
+    --color-status-pending-border: var(--status-pending-border);
     --font-sans: var(--font-geist-sans);
     --font-mono: var(--font-geist-mono);
     --radius-sm: calc(var(--radius) - 4px);
@@ -38,57 +47,178 @@
 
 :root {
     --radius: 0.75rem;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
+    --background: oklch(0.985 0 0);
+    --foreground: oklch(0.168 0.005 264);
     --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
+    --card-foreground: oklch(0.168 0.005 264);
     --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.168 0.005 264);
+    /* Blue 600 — brand/action color */
+    --primary: oklch(0.546 0.215 263);
     --primary-foreground: oklch(0.985 0 0);
     --secondary: oklch(0.965 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.965 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.965 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --muted-foreground: oklch(0.5 0 0);
+    --accent: oklch(0.958 0.021 255);
+    --accent-foreground: oklch(0.424 0.181 265);
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(1 0 0);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
+    --ring: oklch(0.623 0.214 260);
+    --chart-1: oklch(0.546 0.215 263);
     --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
+    --chart-3: oklch(0.488 0.243 264.376);
+    --chart-4: oklch(0.707 0.165 254.624);
+    --chart-5: oklch(0.398 0.07 227.392);
+    --selection: oklch(0.546 0.215 263 / 0.22);
+    /* Blue used by table controls, kept darker than --primary in dark mode so
+       white checkbox marks and filter actions stay legible. */
+    --table-primary: oklch(0.546 0.215 263);
+    --status-progress: oklch(0.55 0.2 255);
+    --status-progress-bg: oklch(0.96 0.03 255);
+    --status-progress-border: oklch(0.86 0.06 255);
+    --status-completed: oklch(0.5 0.14 155);
+    --status-completed-bg: oklch(0.96 0.04 155);
+    --status-completed-border: oklch(0.86 0.07 155);
+    --status-pending: oklch(0.6 0.16 60);
+    --status-pending-bg: oklch(0.97 0.04 70);
+    --status-pending-border: oklch(0.88 0.07 70);
 }
 
 .dark {
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
+    --card: oklch(0.178 0.004 264);
     --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
+    --popover: oklch(0.178 0.004 264);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
+    /* Lighter blue in dark mode with a dark foreground for AA contrast */
+    --primary: oklch(0.68 0.17 258);
+    --primary-foreground: oklch(0.16 0.02 264);
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.269 0 0);
     --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --accent: oklch(0.28 0.045 258);
+    --accent-foreground: oklch(0.93 0.03 255);
     --destructive: oklch(0.396 0.141 25.723);
     --destructive-foreground: oklch(1 0 0);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
+    --border: oklch(0.285 0.006 264);
+    --input: oklch(0.285 0.006 264);
+    --ring: oklch(0.68 0.17 258);
+    --chart-1: oklch(0.707 0.165 254.624);
     --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
+    --chart-3: oklch(0.623 0.214 260);
+    --chart-4: oklch(0.585 0.233 277.117);
+    --chart-5: oklch(0.809 0.105 251.813);
+    --selection: oklch(0.68 0.17 258 / 0.32);
+    --table-primary: oklch(0.56 0.2 258);
+    --status-progress: oklch(0.72 0.14 255);
+    --status-progress-bg: oklch(0.2 0.04 258);
+    --status-progress-border: oklch(0.32 0.06 258);
+    --status-completed: oklch(0.74 0.15 155);
+    --status-completed-bg: oklch(0.19 0.03 155);
+    --status-completed-border: oklch(0.3 0.05 155);
+    --status-pending: oklch(0.78 0.14 70);
+    --status-pending-bg: oklch(0.21 0.04 60);
+    --status-pending-border: oklch(0.33 0.06 60);
+}
+
+/*
+ * Admin-only theme. Keeps the public queue and login pages on their existing
+ * blue palette while giving the admin workspace the requested orange/blue
+ * light/dark accents.
+ */
+.admin-scope {
+    --background: oklch(0.978 0.002 60);
+    --foreground: oklch(0.2 0.01 260);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.2 0.01 260);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.2 0.01 260);
+    --primary: oklch(0.56 0.18 45);
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.96 0.004 60);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.96 0.003 60);
+    --muted-foreground: oklch(0.49 0.01 260);
+    --accent: oklch(0.955 0.03 55);
+    --accent-foreground: oklch(0.45 0.12 45);
+    --destructive: oklch(0.58 0.22 27);
+    --destructive-foreground: oklch(1 0 0);
+    --border: oklch(0.9 0.005 60);
+    --input: oklch(0.9 0.005 60);
+    --ring: oklch(0.62 0.18 45);
+    --selection: oklch(0.56 0.18 45 / 0.2);
+    --table-primary: oklch(0.56 0.18 45);
+}
+
+.dark .admin-scope {
+    --background: oklch(0.095 0.004 260);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.145 0.006 260);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.16 0.006 260);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.7 0.16 255);
+    --primary-foreground: oklch(0.13 0.02 264);
+    --secondary: oklch(0.2 0.006 260);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.19 0.006 260);
+    --muted-foreground: oklch(0.71 0.01 260);
+    --accent: oklch(0.22 0.035 258);
+    --accent-foreground: oklch(0.93 0.03 255);
+    --destructive: oklch(0.52 0.18 27);
+    --destructive-foreground: oklch(1 0 0);
+    --border: oklch(0.235 0.006 260);
+    --input: oklch(0.235 0.006 260);
+    --ring: oklch(0.7 0.16 255);
+    --selection: oklch(0.7 0.16 255 / 0.3);
+    --table-primary: oklch(0.6 0.19 258);
+}
+
+@layer components {
+    .admin-card {
+        border: 1px solid color-mix(in oklab, var(--border) 88%, transparent);
+        border-radius: 1rem;
+        background-color: var(--card);
+        box-shadow: 0 1px 2px
+            color-mix(in oklab, var(--foreground) 5%, transparent);
+    }
+
+    .dark .admin-card {
+        box-shadow: 0 1px 0
+            color-mix(in oklab, var(--foreground) 4%, transparent);
+    }
+}
+
+.admin-scope,
+.admin-scope .admin-card,
+.admin-scope button,
+.admin-scope a,
+.admin-scope input,
+.admin-scope [role="combobox"] {
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-scope {
+        scroll-behavior: auto;
+    }
+
+    .admin-scope *,
+    .admin-scope *::before,
+    .admin-scope *::after {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        transition-duration: 0.01ms;
+    }
 }
 
 @layer base {
@@ -98,4 +228,35 @@
     body {
         @apply bg-background text-foreground;
     }
+    ::selection {
+        background-color: var(--selection);
+    }
+}
+
+/*
+ * react-data-table-component v8.
+ * Colors and spacing are passed as a theme object from the dashboard so they
+ * also reach the pagination and filter popup, which render outside the table
+ * element. Only the popup shadow is kept here.
+ */
+.rdt-theme {
+    --rdt-shadow-popup: 0 12px 32px -12px oklch(0.2 0.02 264 / 0.28);
+}
+
+.dark .rdt-theme {
+    --rdt-shadow-popup: 0 12px 32px -12px oklch(0 0 0 / 0.7);
+}
+
+/*
+ * Native pagination controls (notably "Baris per halaman") render an OS
+ * <select> whose option text otherwise stays dark in dark mode.
+ */
+.dark .rdt-theme select,
+.dark .rdt-theme select option {
+    color: var(--foreground);
+    background-color: var(--card);
+}
+
+.dark .rdt-theme .rdt_Pagination {
+    color: var(--foreground);
 }

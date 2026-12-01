@@ -79,7 +79,7 @@ function validateBooking(
     if (!isValidPhone(phone)) {
         return {
             ok: false,
-            message: "Nomor WhatsApp tidak valid (contoh: 081234567890)",
+            message: "Nomor telepon tidak valid (contoh: 081234567890)",
         }
     }
     if (!isValidDateKey(bookedDate)) {
@@ -100,7 +100,7 @@ function validateBooking(
     if (Number.isNaN(queueNumber)) {
         return {
             ok: false,
-            message: "Nomor antrian harus bilangan bulat positif",
+            message: "Nomor antrean harus bilangan bulat positif",
         }
     }
 
@@ -188,7 +188,7 @@ async function nextQueueNumber(
 
     if (error) {
         console.error(
-            "[supabase] gagal mendapatkan antrian berikutnya",
+            "[supabase] gagal mendapatkan antrean berikutnya",
             error.message,
         )
     }
@@ -237,7 +237,7 @@ export async function createAppointment(
 
         if (activeAppointmentExists(normalized, input.bookedDate)) {
             throw new BookingConflictError(
-                "Anda masih memiliki appointment aktif pada tanggal tersebut",
+                "Anda masih memiliki pelayanan aktif pada tanggal tersebut",
             )
         }
     }
@@ -267,7 +267,7 @@ export async function createAppointment(
 
     if (error || !data) {
         throw new Error(
-            `Gagal membuat appointment: ${error?.message ?? "unknown error"}`,
+            `Gagal membuat pelayanan: ${error?.message ?? "unknown error"}`,
         )
     }
 
@@ -289,9 +289,7 @@ export async function setAppointmentStatus(
         .maybeSingle()
 
     if (error) {
-        throw new Error(
-            `Gagal memperbarui status appointment: ${error.message}`,
-        )
+        throw new Error(`Gagal memperbarui status pelayanan: ${error.message}`)
     }
 
     return data ? toAppointmentDto(data as AppointmentRow) : null
@@ -346,8 +344,8 @@ export async function listAppointments(filters: AppointmentFilters) {
     const { data, count, error } = await query
 
     if (error) {
-        console.error("[supabase] gagal list appointments", error.message)
-        throw new Error(`Gagal mengambil data appointments: ${error.message}`)
+        console.error("[supabase] gagal list pelayanan", error.message)
+        throw new Error(`Gagal mengambil data pelayanan: ${error.message}`)
     }
 
     const total = count ?? 0
@@ -427,7 +425,7 @@ export async function getAppointmentById(
         .maybeSingle()
 
     if (error) {
-        console.error("[supabase] gagal get appointment by id", error.message)
+        console.error("[supabase] gagal get pelayanan by id", error.message)
         return null
     }
 
@@ -446,7 +444,7 @@ export async function deleteAppointment(
         .maybeSingle()
 
     if (error) {
-        console.error("[supabase] gagal delete appointment", error.message)
+        console.error("[supabase] gagal delete pelayanan", error.message)
         return null
     }
 
