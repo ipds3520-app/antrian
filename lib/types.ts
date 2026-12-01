@@ -52,9 +52,3 @@ export interface AppointmentDto {
     status: AppointmentStatus
     completedAt: string | null
 }
-
-export interface ReceiptResult {
-    message: string
-    sent: boolean
-    error?: string
-}

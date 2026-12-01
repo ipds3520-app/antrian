@@ -1,16 +1,23 @@
-# API Antrian BPS
+# API Antrean Layanan BPS
 
 Base URL: `NEXT_PUBLIC_APP_URL` (contoh `http://localhost:3000`).
 
-Semua response sukses berbentuk `{ "data": ... }`. Error berbentuk:
+Semua response sukses berbentuk `{ "data": ... }`, kecuali endpoint publik
+antrean dan daftar pelayanan admin yang bentuknya dijelaskan di bawah. Error
+berbentuk:
 
 ```json
 { "message": "Pesan error", "code": "KODE_OPSIONAL" }
 ```
 
+> **Catatan istilah.** Antarmuka memakai istilah **Pelayanan** untuk data yang
+> dikelola admin dan **Antrean** untuk nomor/daftar antrean publik. Nama teknis
+> lama tetap dipertahankan agar kompatibel: tabel `appointments`, tipe
+> `AppointmentDto`, dan path `/api/admin/appointments`.
+
 ## Autentikasi
 
-API menerima dua cara autentikasi:
+API menerima dua cara autentikasi admin:
 
 1. **Cookie** `antrian_session` (otomatis untuk browser).
 2. **Bearer token** pada header:
@@ -19,7 +26,9 @@ API menerima dua cara autentikasi:
 Authorization: Bearer <session-token>
 ```
 
-Token sesi didapat dari response signup (tidak ada sesi), login pengguna, atau login admin. Token berlaku sesuai `SESSION_TTL_MINUTES` (default 60 menit). Setelah kedaluwarsa, pengguna harus login ulang.
+Token sesi hanya diterbitkan oleh login admin. Token berlaku sesuai
+`SESSION_TTL_MINUTES` (default 60 menit). Setelah kedaluwarsa, admin harus
+login ulang.
 
 ### Kode status umum
 
@@ -29,7 +38,6 @@ Token sesi didapat dari response signup (tidak ada sesi), login pengguna, atau l
 | `401` | Belum login / token kedaluwarsa |
 | `403` | Role tidak diizinkan |
 | `404` | Data tidak ditemukan |
-| `409` | Konflik jadwal |
 | `500` | Kesalahan server |
 
 ## Layanan
@@ -46,97 +54,67 @@ Format `bookedDate`: `YYYY-MM-DD`. Format `time`: `HH:mm` (detik diabaikan).
 
 ---
 
-## Auth pengguna
+## Endpoint publik
 
-### 1. Daftar akun pengguna
+### 1. Antrean hari ini
 
-`POST /api/auth/signup`
+`GET /api`
+
+Mengembalikan seluruh antrean pada tanggal hari ini (zona waktu
+`NEXT_PUBLIC_APP_TIMEZONE`), diurutkan berdasarkan nomor antrean lalu waktu.
+Tidak memerlukan login.
+
+Response `200`:
 
 ```json
 {
-    "name": "Pengguna",
-    "email": "pengguna@example.com",
-    "phone": "081234567890",
-    "password": "rahasia123"
+    "appointments": [
+        {
+            "id": 12,
+            "created_at": "2026-11-27T01:00:00.000Z",
+            "name": "Pengguna",
+            "email": "pengguna@example.com",
+            "phone": "628123456789",
+            "booked_date": "2026-11-27",
+            "time": "09:00",
+            "service": "konsultasi_statistik",
+            "queue_number": 3,
+            "status": "proses",
+            "completed_at": null
+        }
+    ],
+    "today": "2026-11-27"
 }
 ```
 
-Response `201`:
+`status` bernilai `proses` atau `selesai`.
+
+### 2. Layanan & slot waktu
+
+`GET /api/services` — publik.
 
 ```json
 {
     "data": {
-        "user": {
-            "id": "uuid",
-            "email": "pengguna@example.com",
-            "name": "Pengguna",
-            "phone": "6281234567890"
-        }
+        "services": [
+            {
+                "value": "rekomendasi_statistik",
+                "label": "Rekomendasi Statistik"
+            },
+            {
+                "value": "konsultasi_statistik",
+                "label": "Konsultasi Statistik"
+            },
+            { "value": "perpustakaan", "label": "Perpustakaan" }
+        ],
+        "timeSlots": ["08:00", "08:30", "..."]
     }
 }
 ```
-
-Tidak ada email konfirmasi. Akun langsung aktif dan pengguna harus login secara eksplisit. Email yang sudah terdaftar menghasilkan `409` dengan kode `EMAIL_TAKEN`. Password minimal 8 karakter dan disimpan sebagai hash bcrypt di tabel `users`.
-
-### 2. Login pengguna
-
-`POST /api/auth/login`
-
-```json
-{
-    "email": "pengguna@example.com",
-    "password": "rahasia123"
-}
-```
-
-Response `200` sama seperti login admin (token sesi + data pengguna), dan cookie `antrian_session` ikut diset.
-
-Akun dengan `role = 'admin'` tidak dapat login lewat endpoint ini (gunakan `POST /api/admin/auth/login`). Akun lama yang belum memiliki password harus didaftarkan ulang atau diatur password-nya langsung di database.
-
-### 3. Profil pengguna
-
-`GET /api/user/profile` — lihat profil pengguna yang sedang login.
-
-`PATCH /api/user/profile` — ubah `name` dan `phone`:
-
-```json
-{
-    "name": "Nama Baru",
-    "phone": "081234567890"
-}
-```
-
-Email, role, dan password tidak dapat diubah lewat endpoint ini.
-
-### 3. Cek sesi
-
-`GET /api/auth/session`
-
-Response:
-
-```json
-{
-    "data": {
-        "user": {
-            "id": "uuid",
-            "email": "pengguna@example.com",
-            "name": "Pengguna",
-            "role": "user",
-            "phone": "628123456789"
-        }
-    }
-}
-```
-
-### 4. Logout
-
-`DELETE /api/auth/session`
-
-Menghapus cookie sesi. Token bearer yang sudah diterbitkan tetap valid sampai masa berlakunya habis.
 
 ---
 
-## Auth admin
+## Autentikasi admin
 
 ### Login admin
 
@@ -155,7 +133,7 @@ Response `200`:
 {
     "data": {
         "token": "<session-token-admin>",
-        "expiresAt": "2026-10-30T08:00:00.000Z",
+        "expiresAt": "2026-11-27T08:00:00.000Z",
         "user": {
             "id": "uuid",
             "email": "admin@example.com",
@@ -167,125 +145,45 @@ Response `200`:
 }
 ```
 
-Cookie sesi juga diset. Endpoint admin membutuhkan `role = admin`.
+Cookie sesi `antrian_session` ikut diset. Hanya akun dengan `role = 'admin'`
+yang dapat login lewat endpoint ini.
 
----
+### Cek sesi
 
-## Layanan & slot waktu
+`GET /api/auth/session`
 
-`GET /api/services` — publik.
-
-```json
-{
-    "data": {
-        "services": [
-            { "value": "rekomendasi_statistik", "label": "Rekomendasi Statistik" },
-            { "value": "konsultasi_statistik", "label": "Konsultasi Statistik" },
-            { "value": "perpustakaan", "label": "Perpustakaan" }
-        ],
-        "timeSlots": ["08:00", "08:30", "..."]
-    }
-}
-```
-
----
-
-## API pengguna
-
-### Riwayat appointment
-
-`GET /api/user/appointments`
-
-Mengembalikan seluruh appointment yang email-nya sama dengan email sesi, terbaru lebih dulu.
-
-```json
-{
-    "data": [
-        {
-            "id": "uuid",
-            "createdAt": "2026-10-30T01:00:00.000Z",
-            "name": "Pengguna",
-            "email": "pengguna@example.com",
-            "phone": "628123456789",
-            "bookedDate": "2026-10-31",
-            "time": "09:00",
-            "service": "konsultasi_statistik",
-            "serviceLabel": "Konsultasi Statistik",
-            "queueNumber": 3,
-            "status": "proses"
-        }
-    ]
-}
-```
-
-`status` dikendalikan oleh admin:
-
-- `proses` — masih diproses.
-- `selesai` — sudah selesai.
-
-### Buat appointment
-
-`POST /api/user/appointments`
-
-```json
-{
-    "name": "Pengguna",
-    "email": "pengguna@example.com",
-    "phone": "081234567890",
-    "bookedDate": "2026-10-31",
-    "time": "09:00",
-    "service": "konsultasi_statistik"
-}
-```
-
-Catatan:
-
-- `email` wajib sama dengan email sesi.
-- `phone` dinormalisasi ke format `62...`.
-- Tanggal/waktu yang sudah lewat ditolak.
-- Satu pengguna hanya boleh punya satu appointment aktif per tanggal. Jika appointment pada tanggal tersebut sudah lewat, pengguna boleh memesan lagi.
-- Nomor antrian dihitung otomatis per tanggal + layanan.
-
-Response `201`:
+Response `200`:
 
 ```json
 {
     "data": {
-        "appointment": {
+        "user": {
             "id": "uuid",
-            "createdAt": "2026-10-30T01:00:00.000Z",
-            "name": "Pengguna",
-            "email": "pengguna@example.com",
-            "phone": "628123456789",
-            "bookedDate": "2026-10-31",
-            "time": "09:00",
-            "service": "konsultasi_statistik",
-            "serviceLabel": "Konsultasi Statistik",
-            "queueNumber": 3,
-            "status": "proses"
-        },
-        "receipt": {
-            "message": "Bukti Pendaftaran Antrian BPS...",
-            "sent": true
+            "email": "admin@example.com",
+            "name": "Admin",
+            "role": "admin",
+            "phone": null
         }
     }
 }
 ```
 
-Jika konflik jadwal, response `409`:
+Response `401` jika belum login.
 
-```json
-{
-    "message": "Anda masih memiliki appointment aktif pada tanggal tersebut",
-    "code": "BOOKING_CONFLICT"
-}
-```
+### Logout
+
+`DELETE /api/auth/session`
+
+Menghapus cookie sesi. Token bearer yang sudah diterbitkan tetap valid sampai
+masa berlakunya habis.
 
 ---
 
 ## API admin
 
-### Daftar / riwayat semua appointment
+Semua endpoint di bawah ini membutuhkan sesi admin (`role = admin`).
+
+### Daftar / riwayat semua pelayanan
 
 `GET /api/admin/appointments`
 
@@ -305,33 +203,32 @@ Tanpa filter, endpoint mengembalikan seluruh riwayat dari semua tanggal.
 
 ```json
 {
-    "data": {
-        "data": [
-            {
-                "id": "uuid",
-                "createdAt": "2026-10-30T01:00:00.000Z",
-                "name": "Pengguna",
-                "email": "pengguna@example.com",
-                "phone": "628123456789",
-                "bookedDate": "2026-10-31",
-                "time": "09:00",
-                "service": "perpustakaan",
-                "serviceLabel": "Perpustakaan",
-                "queueNumber": 1,
-                "status": "proses"
-            }
-        ],
-        "pagination": {
-            "total": 1,
-            "limit": 50,
-            "offset": 0,
-            "hasMore": false
+    "data": [
+        {
+            "id": "uuid",
+            "createdAt": "2026-11-27T01:00:00.000Z",
+            "name": "Pengguna",
+            "email": "pengguna@example.com",
+            "phone": "628123456789",
+            "bookedDate": "2026-11-27",
+            "time": "09:00",
+            "service": "perpustakaan",
+            "serviceLabel": "Perpustakaan",
+            "queueNumber": 1,
+            "status": "proses",
+            "completedAt": null
         }
+    ],
+    "pagination": {
+        "total": 1,
+        "limit": 50,
+        "offset": 0,
+        "hasMore": false
     }
 }
 ```
 
-### Detail appointment
+### Detail pelayanan
 
 `GET /api/admin/appointments/:id`
 
@@ -339,7 +236,7 @@ Tanpa filter, endpoint mengembalikan seluruh riwayat dari semua tanggal.
 {
     "data": {
         "id": "uuid",
-        "bookedDate": "2026-10-31",
+        "bookedDate": "2026-11-27",
         "time": "09:00",
         "service": "perpustakaan",
         "queueNumber": 1,
@@ -348,9 +245,10 @@ Tanpa filter, endpoint mengembalikan seluruh riwayat dari semua tanggal.
 }
 ```
 
-Admin tidak dapat menambah atau mengubah detail appointment. Admin hanya dapat mengubah status.
+Admin tidak menambah atau mengubah detail pelayanan. Admin hanya dapat
+mengubah status dan menghapus data.
 
-### Ubah status appointment
+### Ubah status pelayanan
 
 `PATCH /api/admin/appointments/:id`
 
@@ -360,9 +258,10 @@ Admin tidak dapat menambah atau mengubah detail appointment. Admin hanya dapat m
 }
 ```
 
-Nilai yang valid: `proses` atau `selesai`. Saat `selesai`, `completed_at` diisi; saat `proses`, `completed_at` dikosongkan.
+Nilai yang valid: `proses` atau `selesai`. Saat `selesai`, `completed_at` diisi;
+saat `proses`, `completed_at` dikosongkan.
 
-### Hapus appointment
+### Hapus pelayanan
 
 `DELETE /api/admin/appointments/:id`
 
@@ -371,25 +270,12 @@ Nilai yang valid: `proses` atau `selesai`. Saat `selesai`, `completed_at` diisi;
     "data": {
         "id": "uuid",
         "name": "Pengguna",
-        "bookedDate": "2026-10-31"
+        "bookedDate": "2026-11-27"
     }
 }
 ```
 
-### Kirim ulang kuitansi WhatsApp
-
-`POST /api/admin/appointments/:id/receipt`
-
-```json
-{
-    "data": {
-        "message": "Bukti Pendaftaran Antrian BPS...",
-        "sent": true
-    }
-}
-```
-
-### Laporan appointment
+### Laporan pelayanan
 
 `GET /api/admin/reports`
 
@@ -452,35 +338,15 @@ Response `200`:
 }
 ```
 
-Halaman admin `/admin/reports` memakai endpoint ini dan dapat mengekspor hasil sebagai Excel (`.xls`) atau CSV.
+Halaman admin `/admin/reports` memakai endpoint ini dan dapat mengekspor hasil
+sebagai Excel (`.xls`) atau CSV.
 
 ---
 
-## Contoh alur Android
+## Catatan kompatibilitas
 
-1. User mengisi form daftar dan aplikasi memanggil:
-
-```http
-POST /api/auth/signup
-Content-Type: application/json
-
-{ "name": "Pengguna", "email": "pengguna@example.com", "phone": "081234567890", "password": "rahasia123" }
-```
-
-2. Setelah akun dibuat, user login secara eksplisit:
-
-```http
-POST /api/auth/login
-Content-Type: application/json
-
-{ "email": "pengguna@example.com", "password": "rahasia123" }
-```
-
-3. Simpan `data.token` dan `data.expiresAt` dari response.
-4. Gunakan header berikut untuk semua request pengguna:
-
-```http
-Authorization: Bearer <data.token>
-```
-
-5. Setelah `expiresAt`, arahkan user untuk login kembali.
+- Tabel database tetap bernama `appointments` dan `users`.
+- Tipe `AppointmentDto`, `AppointmentRow`, dan `AppointmentStatus` tetap dipakai
+  di kode.
+- Path API tetap menggunakan segmen `appointments`.
+- Nomor antrean (`queueNumber`) dihitung per tanggal + layanan.

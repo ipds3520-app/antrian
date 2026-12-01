@@ -1,12 +1,17 @@
 "use client"
 
 import {
+    Activity,
     CalendarRange,
+    CheckCircle2,
+    ClipboardList,
     Download,
     FileSpreadsheet,
     RefreshCw,
 } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
+import { StatCard } from "@/components/admin/stat-card"
+import { StatusBadge } from "@/components/admin/status-badge"
 import { Button } from "@/components/ui/button"
 import {
     Card,
@@ -15,6 +20,7 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -41,7 +47,6 @@ import {
     type ReportSummary,
 } from "@/lib/reports"
 import type { AppointmentDto } from "@/lib/types"
-import { cn } from "@/lib/utils"
 
 interface ReportRange {
     period: ReportPeriod
@@ -123,30 +128,14 @@ function statusLabel(status: AppointmentDto["status"]): string {
     return status === "selesai" ? "Selesai" : "Proses"
 }
 
-function statusBadge(status: AppointmentDto["status"]) {
-    if (status === "proses") {
-        return (
-            <span className="rounded-full bg-amber-100 px-2 py-1 text-xs font-medium text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                Proses
-            </span>
-        )
-    }
-
-    return (
-        <span className="rounded-full bg-emerald-100 px-2 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-            Selesai
-        </span>
-    )
-}
-
 const EXPORT_COLUMNS: ReportColumn<AppointmentDto>[] = [
     { header: "Tanggal", value: (row) => row.bookedDate },
     { header: "Waktu", value: (row) => row.time },
     { header: "Nama", value: (row) => row.name },
     { header: "Email", value: (row) => row.email },
-    { header: "WhatsApp", value: (row) => row.phone ?? "" },
+    { header: "Telepon", value: (row) => row.phone ?? "" },
     { header: "Layanan", value: (row) => row.serviceLabel },
-    { header: "No. Antrian", value: (row) => row.queueNumber ?? "" },
+    { header: "No. Antrean", value: (row) => row.queueNumber ?? "" },
     { header: "Status", value: (row) => statusLabel(row.status) },
     { header: "Dibuat", value: (row) => formatDateTime(row.createdAt) },
     { header: "Selesai Pada", value: (row) => formatDateTime(row.completedAt) },
@@ -189,8 +178,39 @@ export default function AdminReportsPage() {
         load()
     }, [load])
 
+    useEffect(() => {
+        if (!error) return
+        const timer = setTimeout(() => setError(""), 5000)
+        return () => clearTimeout(timer)
+    }, [error])
+
     function applyFilters(event: React.FormEvent) {
         event.preventDefault()
+
+        if (filters.period === "day" && !filters.day) {
+            setError("Tanggal wajib dipilih")
+            return
+        }
+        if (filters.period === "month" && !filters.month) {
+            setError("Bulan wajib dipilih")
+            return
+        }
+        if (filters.period === "year" && !filters.year) {
+            setError("Tahun wajib diisi")
+            return
+        }
+        if (filters.period === "custom") {
+            if (!filters.from || !filters.to) {
+                setError("Tanggal awal dan akhir wajib dipilih")
+                return
+            }
+            if (filters.from > filters.to) {
+                setError("Tanggal awal tidak boleh setelah tanggal akhir")
+                return
+            }
+        }
+
+        setError("")
         setApplied(filters)
     }
 
@@ -203,7 +223,7 @@ export default function AdminReportsPage() {
     function handleExportCsv() {
         if (!range) return
         downloadCsv(
-            `laporan-antrian-${range.from}-${range.to}`,
+            `laporan-pelayanan-${range.from}-${range.to}`,
             EXPORT_COLUMNS,
             data,
         )
@@ -212,7 +232,7 @@ export default function AdminReportsPage() {
     function handleExportExcel() {
         if (!range) return
         downloadExcel(
-            `laporan-antrian-${range.from}-${range.to}`,
+            `laporan-pelayanan-${range.from}-${range.to}`,
             EXPORT_COLUMNS,
             data,
         )
@@ -226,12 +246,14 @@ export default function AdminReportsPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <h2 className="text-2xl font-bold">Laporan Appointment</h2>
+                    <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                        Laporan Pelayanan
+                    </h1>
                     <p className="text-sm text-muted-foreground">
-                        Ringkasan appointment per hari, bulan, tahun, atau
-                        rentang kustom.
+                        Ringkasan pelayanan per hari, bulan, tahun, atau rentang
+                        kustom.
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -269,10 +291,10 @@ export default function AdminReportsPage() {
                 </div>
             )}
 
-            <Card>
+            <Card className="admin-card border-0">
                 <CardHeader className="pb-3">
                     <CardTitle className="flex items-center gap-2 text-base">
-                        <CalendarRange className="h-4 w-4" />
+                        <CalendarRange className="h-4 w-4 text-primary" />
                         Filter Periode
                     </CardTitle>
                     <CardDescription>
@@ -281,217 +303,203 @@ export default function AdminReportsPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <form
-                        onSubmit={applyFilters}
-                        className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
-                    >
-                        <div className="space-y-2">
-                            <Label>Periode</Label>
-                            <Select
-                                value={filters.period}
-                                onValueChange={(value) =>
-                                    setFilters({
-                                        ...filters,
-                                        period: value as ReportPeriod,
-                                    })
-                                }
-                            >
-                                <SelectTrigger>
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="day">Harian</SelectItem>
-                                    <SelectItem value="month">
-                                        Bulanan
-                                    </SelectItem>
-                                    <SelectItem value="year">
-                                        Tahunan
-                                    </SelectItem>
-                                    <SelectItem value="custom">
-                                        Kustom
-                                    </SelectItem>
-                                </SelectContent>
-                            </Select>
+                    <form onSubmit={applyFilters} className="space-y-3">
+                        <div className="grid gap-3 sm:max-w-xs">
+                            <div className="space-y-2">
+                                <Label>Periode</Label>
+                                <Select
+                                    value={filters.period}
+                                    onValueChange={(value) =>
+                                        setFilters({
+                                            ...filters,
+                                            period: value as ReportPeriod,
+                                        })
+                                    }
+                                >
+                                    <SelectTrigger>
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent className="admin-scope">
+                                        <SelectItem value="day">
+                                            Harian
+                                        </SelectItem>
+                                        <SelectItem value="month">
+                                            Bulanan
+                                        </SelectItem>
+                                        <SelectItem value="year">
+                                            Tahunan
+                                        </SelectItem>
+                                        <SelectItem value="custom">
+                                            Kustom
+                                        </SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
                         </div>
 
-                        {filters.period === "day" && (
-                            <div className="space-y-2">
-                                <Label htmlFor="report-day">Tanggal</Label>
-                                <Input
-                                    id="report-day"
-                                    type="date"
-                                    value={filters.day}
-                                    onChange={(event) =>
-                                        setFilters({
-                                            ...filters,
-                                            day: event.target.value,
-                                        })
-                                    }
-                                    required
-                                />
-                            </div>
-                        )}
-
-                        {filters.period === "month" && (
-                            <div className="space-y-2">
-                                <Label htmlFor="report-month">Bulan</Label>
-                                <Input
-                                    id="report-month"
-                                    type="month"
-                                    value={filters.month}
-                                    onChange={(event) =>
-                                        setFilters({
-                                            ...filters,
-                                            month: event.target.value,
-                                        })
-                                    }
-                                    required
-                                />
-                            </div>
-                        )}
-
-                        {filters.period === "year" && (
-                            <div className="space-y-2">
-                                <Label htmlFor="report-year">Tahun</Label>
-                                <Input
-                                    id="report-year"
-                                    type="number"
-                                    min={2000}
-                                    max={2100}
-                                    value={filters.year}
-                                    onChange={(event) =>
-                                        setFilters({
-                                            ...filters,
-                                            year: event.target.value,
-                                        })
-                                    }
-                                    required
-                                />
-                            </div>
-                        )}
-
-                        {filters.period === "custom" && (
-                            <>
+                        <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            {filters.period === "day" && (
                                 <div className="space-y-2">
-                                    <Label htmlFor="report-from">
-                                        Dari Tanggal
-                                    </Label>
-                                    <Input
-                                        id="report-from"
-                                        type="date"
-                                        value={filters.from}
-                                        onChange={(event) =>
+                                    <Label htmlFor="report-day">Tanggal</Label>
+                                    <DatePicker
+                                        id="report-day"
+                                        value={filters.day}
+                                        onChange={(value) =>
                                             setFilters({
                                                 ...filters,
-                                                from: event.target.value,
+                                                day: value,
                                             })
                                         }
-                                        required
+                                        ariaLabel="Tanggal laporan"
                                     />
                                 </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="report-to">
-                                        Sampai Tanggal
-                                    </Label>
-                                    <Input
-                                        id="report-to"
-                                        type="date"
-                                        value={filters.to}
-                                        onChange={(event) =>
-                                            setFilters({
-                                                ...filters,
-                                                to: event.target.value,
-                                            })
-                                        }
-                                        required
-                                    />
-                                </div>
-                            </>
-                        )}
-
-                        <div
-                            className={cn(
-                                "flex gap-2 sm:col-span-2",
-                                filters.period === "custom"
-                                    ? "lg:col-span-1"
-                                    : "lg:col-span-2",
                             )}
-                        >
-                            <Button
-                                type="submit"
-                                disabled={loading}
-                                className="flex-1 lg:flex-none"
-                            >
-                                Tampilkan
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={resetFilters}
-                                disabled={loading}
-                                className="flex-1 lg:flex-none"
-                            >
-                                Reset
-                            </Button>
+
+                            {filters.period === "month" && (
+                                <div className="space-y-2">
+                                    <Label htmlFor="report-month">Bulan</Label>
+                                    <DatePicker
+                                        id="report-month"
+                                        mode="month"
+                                        value={filters.month}
+                                        onChange={(value) =>
+                                            setFilters({
+                                                ...filters,
+                                                month: value,
+                                            })
+                                        }
+                                        ariaLabel="Bulan laporan"
+                                    />
+                                </div>
+                            )}
+
+                            {filters.period === "year" && (
+                                <div className="space-y-2">
+                                    <Label htmlFor="report-year">Tahun</Label>
+                                    <Input
+                                        id="report-year"
+                                        type="number"
+                                        min={2000}
+                                        max={2100}
+                                        value={filters.year}
+                                        onChange={(event) =>
+                                            setFilters({
+                                                ...filters,
+                                                year: event.target.value,
+                                            })
+                                        }
+                                        required
+                                    />
+                                </div>
+                            )}
+
+                            {filters.period === "custom" && (
+                                <>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="report-from">
+                                            Dari Tanggal
+                                        </Label>
+                                        <DatePicker
+                                            id="report-from"
+                                            value={filters.from}
+                                            onChange={(value) =>
+                                                setFilters({
+                                                    ...filters,
+                                                    from: value,
+                                                })
+                                            }
+                                            ariaLabel="Dari tanggal"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label htmlFor="report-to">
+                                            Sampai Tanggal
+                                        </Label>
+                                        <DatePicker
+                                            id="report-to"
+                                            value={filters.to}
+                                            onChange={(value) =>
+                                                setFilters({
+                                                    ...filters,
+                                                    to: value,
+                                                })
+                                            }
+                                            ariaLabel="Sampai tanggal"
+                                        />
+                                    </div>
+                                </>
+                            )}
+
+                            <div className="flex gap-2 sm:col-span-2 lg:col-span-2">
+                                <Button
+                                    type="submit"
+                                    disabled={loading}
+                                    className="flex-1 lg:flex-none"
+                                >
+                                    Tampilkan
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={resetFilters}
+                                    disabled={loading}
+                                    className="flex-1 lg:flex-none"
+                                >
+                                    Reset
+                                </Button>
+                            </div>
                         </div>
                     </form>
                 </CardContent>
             </Card>
 
-            <div className="grid gap-3 sm:grid-cols-3">
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardDescription>Total Appointment</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-3xl font-bold">{summary.total}</p>
-                        <p className="text-xs text-muted-foreground">
-                            {rangeLabel}
-                        </p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardDescription>Proses</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-3xl font-bold text-amber-600 dark:text-amber-400">
-                            {summary.proses}
-                        </p>
-                    </CardContent>
-                </Card>
-                <Card>
-                    <CardHeader className="pb-2">
-                        <CardDescription>Selesai</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-400">
-                            {summary.selesai}
-                        </p>
-                    </CardContent>
-                </Card>
+            <div className="grid gap-4 sm:grid-cols-3">
+                <StatCard
+                    label="Total Pelayanan"
+                    value={summary.total}
+                    icon={ClipboardList}
+                    hint={rangeLabel}
+                />
+                <StatCard
+                    label="Proses"
+                    value={summary.proses}
+                    icon={Activity}
+                    accent="progress"
+                />
+                <StatCard
+                    label="Selesai"
+                    value={summary.selesai}
+                    icon={CheckCircle2}
+                    accent="completed"
+                />
             </div>
 
-            <Card>
-                <CardContent className="pt-6">
+            <Card className="admin-card overflow-hidden border-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-3">
+                    <h3 className="text-sm font-semibold">Data Pelayanan</h3>
+                    <span className="rounded-full border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                        {data.length} baris
+                    </span>
+                </div>
+                <CardContent className="p-0">
                     {loading ? (
-                        <p className="py-8 text-center text-muted-foreground">
+                        <p className="py-10 text-center text-muted-foreground">
                             Memuat laporan...
                         </p>
                     ) : data.length === 0 ? (
                         <p className="py-8 text-center text-muted-foreground">
-                            Tidak ada appointment pada periode ini.
+                            Tidak ada pelayanan pada periode ini.
                         </p>
                     ) : (
                         <Table>
-                            <TableHeader>
-                                <TableRow>
+                            <TableHeader className="bg-muted/50">
+                                <TableRow className="hover:bg-transparent">
                                     <TableHead>Tanggal</TableHead>
                                     <TableHead>Nama</TableHead>
                                     <TableHead>Layanan</TableHead>
                                     <TableHead>Status</TableHead>
                                     <TableHead className="text-right">
-                                        No.
+                                        No. Antrean
                                     </TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -523,7 +531,9 @@ export default function AdminReportsPage() {
                                             {entry.serviceLabel}
                                         </TableCell>
                                         <TableCell>
-                                            {statusBadge(entry.status)}
+                                            <StatusBadge
+                                                status={entry.status}
+                                            />
                                         </TableCell>
                                         <TableCell className="text-right font-mono text-lg font-bold">
                                             {entry.queueNumber ?? "-"}
@@ -537,7 +547,7 @@ export default function AdminReportsPage() {
             </Card>
 
             <p className="text-xs text-muted-foreground">
-                Menampilkan {data.length} appointment. Ekspor Excel menghasilkan
+                Menampilkan {data.length} pelayanan. Ekspor Excel menghasilkan
                 file .xls yang dapat dibuka dengan Excel atau LibreOffice;
                 ekspor CSV dapat dibuka dengan Excel maupun Google Sheets.
             </p>

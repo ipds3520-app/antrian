@@ -14,7 +14,7 @@ export async function GET(
         const appointment = await getAppointmentById(id)
 
         if (!appointment) {
-            return fail("Appointment tidak ditemukan", 404, "NOT_FOUND")
+            return fail("Pelayanan tidak ditemukan", 404, "NOT_FOUND")
         }
 
         return ok(appointment)
@@ -35,7 +35,7 @@ export async function PATCH(
 
         if (!record || record.status === undefined) {
             return fail(
-                "Hanya status appointment yang dapat diubah oleh admin",
+                "Hanya status pelayanan yang dapat diubah oleh admin",
                 400,
                 "INVALID_INPUT",
             )
@@ -52,7 +52,7 @@ export async function PATCH(
         const updated = await setAppointmentStatus(id, record.status)
 
         if (!updated) {
-            return fail("Appointment tidak ditemukan", 404, "NOT_FOUND")
+            return fail("Pelayanan tidak ditemukan", 404, "NOT_FOUND")
         }
 
         return ok(updated)
@@ -68,7 +68,7 @@ export async function DELETE(
         const deleted = await deleteAppointment(id)
 
         if (!deleted) {
-            return fail("Appointment tidak ditemukan", 404, "NOT_FOUND")
+            return fail("Pelayanan tidak ditemukan", 404, "NOT_FOUND")
         }
 
         return ok(deleted)

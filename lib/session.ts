@@ -43,7 +43,7 @@ export async function findUserByEmail(email: string): Promise<UserRow | null> {
         .maybeSingle()
 
     if (error) {
-        console.error("[session] gagal mencari user by email", error.message)
+        console.error("[session] gagal mencari admin by email", error.message)
         return null
     }
 
@@ -59,81 +59,11 @@ export async function findUserById(id: string): Promise<UserRow | null> {
         .maybeSingle()
 
     if (error) {
-        console.error("[session] gagal mencari user by id", error.message)
+        console.error("[session] gagal mencari sesi by id", error.message)
         return null
     }
 
     return (data as UserRow) ?? null
-}
-
-/**
- * Creates a regular user account with an app-managed bcrypt password.
- */
-export async function createUserAccount(input: {
-    name: string
-    email: string
-    phone: string
-    passwordHash: string
-}): Promise<UserRow> {
-    const supabase = getSupabaseClient()
-    const newUser: Omit<UserRow, "id"> = {
-        email: normalizeEmail(input.email),
-        name: input.name,
-        role: "user",
-        password: input.passwordHash,
-        phone: input.phone || null,
-        created_at: new Date().toISOString(),
-    }
-
-    const { data, error } = await supabase
-        .from("users")
-        .insert(newUser)
-        .select()
-        .single()
-
-    if (error) {
-        // A concurrent signup may have created the same email first.
-        const raced = await findUserByEmail(newUser.email)
-        if (raced) {
-            throw new Error("EMAIL_TAKEN")
-        }
-
-        throw new Error(`Gagal membuat pengguna: ${error.message}`)
-    }
-
-    return data as UserRow
-}
-
-export async function authenticateUser(
-    email: string,
-    password: string,
-): Promise<AuthUser | null> {
-    const row = await findUserByEmail(email)
-    if (!row) return null
-    if (normalizeRole(row.role) !== "user") return null
-    if (!row.password) return null
-
-    const valid = await verifyPassword(password, row.password)
-    return valid ? toAuthUser(row) : null
-}
-
-export async function updateUserProfile(
-    id: string,
-    input: { name: string; phone: string | null },
-): Promise<AuthUser | null> {
-    const supabase = getSupabaseClient()
-    const { data, error } = await supabase
-        .from("users")
-        .update({ name: input.name, phone: input.phone })
-        .eq("id", id)
-        .select()
-        .maybeSingle()
-
-    if (error) {
-        throw new Error(`Gagal memperbarui profil: ${error.message}`)
-    }
-
-    return data ? toAuthUser(data as UserRow) : null
 }
 
 async function getUserFromToken(

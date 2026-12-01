@@ -8,7 +8,7 @@ export default async function AdminLoginPage() {
     const user = await getCurrentUser()
 
     if (user) {
-        redirect(user.role === "admin" ? "/admin/dashboard" : "/user")
+        redirect(user.role === "admin" ? "/admin/dashboard" : "/")
     }
 
     return <AdminLoginForm />
